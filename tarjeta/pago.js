@@ -1,7 +1,10 @@
 /* College Traveler · Pago con tarjeta (Mercado Pago)
    Widget compartido: lo usan /tarjeta/ y las presentaciones web /v/<codigo>/.
    Uso: <div id="ctpago" data-v="rec…"></div><script src="/tarjeta/pago.js"></script>
-   Flujo: correo → (si no está registrado: registro rápido aquí mismo) → pagos → Mercado Pago. */
+   Flujo: correo → (si no está registrado: registro rápido aquí mismo) → pagos → Mercado Pago.
+   Mi cuenta (dic 2026): si el Apps Script dice que el viaje ya está en Mi cuenta (viaje.miCuenta = su URL),
+   /tarjeta/ manda ahí directo, y en las presentaciones el alumno se sigue registrando aquí pero paga en Mi cuenta.
+   Mientras el Apps Script no mande miCuenta, todo funciona igual que antes. */
 (function () {
   var API = 'https://script.google.com/macros/s/AKfycbwNDEGZo4UuFyzFZl5PrS7EoYzdoEESbuJnYsAvs63LgQ01IT8mm5WFAObxPgTyN2Pr/exec';
   var MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -75,6 +78,13 @@
       '<p class="bs">Gracias, <span data-k="nombre"></span>. No tienes pagos pendientes. Si crees que hay un error, escríbenos.</p>' +
       '<div class="otra"><a href="#" data-volver>Consultar otro correo</a></div>' +
     '</div>' +
+    '<div class="st" data-s="micuenta">' +
+      '<span class="ok" data-k="mcok">Registrado</span><h3 data-k="mct">Paga en Mi cuenta</h3>' +
+      '<p class="bs" data-k="mcp"></p>' +
+      '<a class="btn" data-mc href="https://collegetraveler.com/mi-cuenta/">Entrar a Mi cuenta</a>' +
+      '<p class="msi">Para entrar escribe tu correo y te mandamos un código. Ahí pagas con tarjeta (hasta 3 meses sin intereses) o avisas de tu transferencia, y descargas tus recibos.</p>' +
+      '<div class="otra"><a href="#" data-volver>Consultar otro correo</a></div>' +
+    '</div>' +
     '<div class="st" data-s="sinviaje"><h3>Abre el link de tu viaje</h3><p class="bs">Este link no trae el viaje. Ábrelo desde la presentación o el correo de tu viaje, o escríbenos y te lo mandamos.</p></div>' +
     '<div class="seg" data-pie>' + CANDADO + '<span>Los datos de tu tarjeta solo los ve Mercado Pago. El precio con tarjeta incluye la comisión del banco.</span></div>';
 
@@ -101,8 +111,22 @@
     function api(o) { var u = API + '?v=' + encodeURIComponent(V); for (var k in o) u += '&' + k + '=' + encodeURIComponent(o[k]); return fetch(u).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
 
     if (!/^rec[A-Za-z0-9]{14}$/.test(V)) { ver('sinviaje'); return; }
+    // Solo se acepta una URL de Mi cuenta en collegetraveler.com (nunca un link arbitrario).
+    function urlMiCuenta(x) { var u = x && x.miCuenta; return typeof u === 'string' && /^https:\/\/collegetraveler\.com\/mi-cuenta\/$/.test(u) ? u : ''; }
+    function aMiCuenta(r, recien) {
+      var u = urlMiCuenta(r && r.viaje) || urlMiCuenta(info); if (!u) return false;
+      q('[data-mc]').href = u;
+      txt('mcok', recien ? 'Registrado' : 'Ya estás registrado');
+      txt('mct', recien ? 'Listo, ya estás en el viaje' : 'Hola' + (r && r.nombre ? ', ' + r.nombre : ''));
+      txt('mcp', (recien ? 'En la próxima hora te llega un correo con tu código QR para el pase de lista. ' : '') +
+        'Tus pagos de este viaje ahora se hacen en Mi cuenta.');
+      ver('micuenta'); el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return true;
+    }
     api({ accion: 'viaje' }).then(function (r) {
       if (!r.ok) return; info = r.viaje;
+      // /tarjeta/ (página sola): si el viaje ya está en Mi cuenta, se va directo para allá.
+      if (urlMiCuenta(info) && el.hasAttribute('data-redirigir')) { location.replace(urlMiCuenta(info)); return; }
       el.dispatchEvent(new CustomEvent('ctp:viaje', { detail: info }));
       if (!info.unDia && info.tarifas && info.tarifas.length > 1) {
         q('[data-tarifa]').style.display = 'block';
@@ -111,9 +135,10 @@
     }).catch(function () {});
     try { var c0 = localStorage.getItem('ct_correo'); if (c0) q('input[name=correo]').value = c0; } catch (e) {}
 
-    function resultado(r) {
+    function resultado(r, recien) {
       if (r.correo) correo = r.correo;
       try { localStorage.setItem('ct_correo', correo); } catch (e) {}
+      if (aMiCuenta(r, recien)) return;
       if (r.liquidado || !r.pagos.length) { txt('nombre', r.nombre); ver('liquidado'); return; }
       datos = r; pintar(); ver('pagos');
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -150,7 +175,7 @@
       api(o).then(function (r) {
         cargando(b, '', 'Registrarme y continuar');
         if (!r.ok) { err(e, ERRORES[r.error] || 'No pudimos registrarte. Intenta de nuevo o escríbenos por WhatsApp al 228 272 8556.'); return; }
-        resultado(r);
+        resultado(r, true);
       }).catch(function () { cargando(b, '', 'Registrarme y continuar'); err(e, 'No pudimos registrarte. Revisa tu conexión e intenta de nuevo.'); });
     });
 
@@ -194,7 +219,7 @@
       var o = { accion: 'pagar', correo: correo, p: e.p };
       if (e.p === 'monto') { var min = Math.min(100, datos.todo.monto); if (e.m < min || e.m > datos.todo.monto) { err(box, 'El monto va de ' + dinero(min) + ' a ' + dinero(datos.todo.monto) + '.'); return; } o.m = e.m; }
       cargando(b, 'Abriendo Mercado Pago…');
-      api(o).then(function (r) { if (r.ok && r.url) { location.href = r.url; return; } cargando(b, '', t0); err(box, 'No pudimos abrir el pago. Intenta de nuevo o paga por transferencia.'); })
+      api(o).then(function (r) { if (r.ok && r.url) { location.href = r.url; return; } cargando(b, '', t0); if (r.error === 'mi_cuenta' && aMiCuenta(r)) return; err(box, 'No pudimos abrir el pago. Intenta de nuevo o paga por transferencia.'); })
         .catch(function () { cargando(b, '', t0); err(box, 'No pudimos abrir el pago. Revisa tu conexión e intenta de nuevo.'); });
     });
     [].forEach.call(qa('[data-volver]'), function (a) { a.addEventListener('click', function (ev) { ev.preventDefault(); ver('correo'); q('input[name=correo]').focus(); }); });
