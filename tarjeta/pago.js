@@ -4,7 +4,9 @@
    Flujo: correo → (si no está registrado: registro rápido aquí mismo) → pagos → Mercado Pago.
    Mi cuenta (dic 2026): si el Apps Script dice que el viaje ya está en Mi cuenta (viaje.miCuenta = su URL),
    /tarjeta/ manda ahí directo, y en las presentaciones el alumno se sigue registrando aquí pero paga en Mi cuenta.
-   Mientras el Apps Script no mande miCuenta, todo funciona igual que antes. */
+   Mientras el Apps Script no mande miCuenta, todo funciona igual que antes.
+   Revisión de seguridad (dic 2026): en un viaje de Mi cuenta, buscar ya no dice si el correo está registrado. La
+   pantalla de Mi cuenta es neutra ("si ya te registraste, entra; si no, regístrate aquí") y ofrece el registro. */
 (function () {
   var API = 'https://script.google.com/macros/s/AKfycbwNDEGZo4UuFyzFZl5PrS7EoYzdoEESbuJnYsAvs63LgQ01IT8mm5WFAObxPgTyN2Pr/exec';
   var MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -82,6 +84,7 @@
       '<span class="ok" data-k="mcok">Registrado</span><h3 data-k="mct">Paga en Mi cuenta</h3>' +
       '<p class="bs" data-k="mcp"></p>' +
       '<a class="btn" data-mc href="https://collegetraveler.com/mi-cuenta/">Entrar a Mi cuenta</a>' +
+      '<div class="otra" data-mcreg style="display:none">¿Todavía no te registras? <a href="#" data-registrarme>Regístrate aquí</a></div>' +
       '<p class="msi">Para entrar escribe tu correo y te mandamos un código. Ahí pagas con tarjeta (hasta 3 meses sin intereses) o avisas de tu transferencia, y descargas tus recibos.</p>' +
       '<div class="otra"><a href="#" data-volver>Consultar otro correo</a></div>' +
     '</div>' +
@@ -113,16 +116,22 @@
     if (!/^rec[A-Za-z0-9]{14}$/.test(V)) { ver('sinviaje'); return; }
     // Solo se acepta una URL de Mi cuenta en collegetraveler.com (nunca un link arbitrario).
     function urlMiCuenta(x) { var u = x && x.miCuenta; return typeof u === 'string' && /^https:\/\/collegetraveler\.com\/mi-cuenta\/$/.test(u) ? u : ''; }
+    // recien: se acaba de registrar. Si no, la pantalla es neutra: no sabemos (ni decimos) si el correo está registrado.
     function aMiCuenta(r, recien) {
       var u = urlMiCuenta(r && r.viaje) || urlMiCuenta(info); if (!u) return false;
       q('[data-mc]').href = u;
-      txt('mcok', recien ? 'Registrado' : 'Ya estás registrado');
-      txt('mct', recien ? 'Listo, ya estás en el viaje' : 'Hola' + (r && r.nombre ? ', ' + r.nombre : ''));
-      txt('mcp', (recien ? 'En la próxima hora te llega un correo con tu código QR para el pase de lista. ' : '') +
-        'Tus pagos de este viaje ahora se hacen en Mi cuenta.');
+      q('[data-k=mcok]').style.display = recien ? '' : 'none';
+      q('[data-mcreg]').style.display = recien ? 'none' : '';
+      txt('mcok', 'Registrado');
+      txt('mct', recien ? 'Listo, ya estás en el viaje' : 'Los pagos de este viaje son en Mi cuenta');
+      txt('mcp', recien ? 'En la próxima hora te llega un correo con tu código QR para el pase de lista. Tus pagos de este viaje se hacen en Mi cuenta.'
+        : 'Si ya te registraste, entra a Mi cuenta con tu correo. Si todavía no te registras, primero regístrate aquí.');
       ver('micuenta'); el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return true;
     }
+    q('[data-registrarme]').addEventListener('click', function (ev) {
+      ev.preventDefault(); txt('correo', correo); ver('registro'); setTimeout(function () { q('input[name=nombre]').focus(); }, 50);
+    });
     api({ accion: 'viaje' }).then(function (r) {
       if (!r.ok) return; info = r.viaje;
       // /tarjeta/ (página sola): si el viaje ya está en Mi cuenta, se va directo para allá.
