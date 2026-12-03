@@ -135,6 +135,10 @@
     }).catch(function () {});
     try { var c0 = localStorage.getItem('ct_correo'); if (c0) q('input[name=correo]').value = c0; } catch (e) {}
 
+    function miCuentaDe(r, recien) {
+      try { localStorage.setItem('ct_correo', correo); } catch (e) {}
+      return aMiCuenta(r, recien);
+    }
     function resultado(r, recien) {
       if (r.correo) correo = r.correo;
       try { localStorage.setItem('ct_correo', correo); } catch (e) {}
@@ -154,6 +158,8 @@
       api({ accion: 'buscar', correo: correo }).then(function (r) {
         cargando(b, '', 'Continuar');
         if (!r.ok && r.error === 'sin_registro') { txt('correo', correo); ver('registro'); setTimeout(function () { q('input[name=nombre]').focus(); }, 50); return; }
+        // Viaje en Mi cuenta: el Apps Script ya no da nombre ni adeudo, solo manda a Mi cuenta.
+        if (!r.ok && r.error === 'mi_cuenta' && miCuentaDe(r)) return;
         if (!r.ok) { err(e, 'No pudimos consultar tus pagos. Intenta de nuevo en un momento.'); return; }
         resultado(r);
       }).catch(function () { cargando(b, '', 'Continuar'); err(e, 'No pudimos consultar tus pagos. Revisa tu conexión e intenta de nuevo.'); });
@@ -174,6 +180,7 @@
       var b = fR.querySelector('.btn'); cargando(b, 'Registrándote…');
       api(o).then(function (r) {
         cargando(b, '', 'Registrarme y continuar');
+        if (!r.ok && r.error === 'mi_cuenta' && miCuentaDe(r, true)) return;
         if (!r.ok) { err(e, ERRORES[r.error] || 'No pudimos registrarte. Intenta de nuevo o escríbenos por WhatsApp al 228 272 8556.'); return; }
         resultado(r, true);
       }).catch(function () { cargando(b, '', 'Registrarme y continuar'); err(e, 'No pudimos registrarte. Revisa tu conexión e intenta de nuevo.'); });
