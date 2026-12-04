@@ -16,11 +16,11 @@ body{margin:0;background:#F6F8FA;font-family:Lato,Helvetica,Arial,sans-serif;col
 <div class="c">
   <div class="logo">COLLEGE <b>TRAVELER•</b></div>
   <div class="viaje" id="viaje"></div>
-  <div data-ctpago id="ctpago"></div>
+  <div data-ctpago data-redirigir id="ctpago"></div>
   <div class="pie">¿Dudas? Escríbenos a <a href="mailto:contacto@collegetraveler.com">contacto@collegetraveler.com</a> o por <a href="https://wa.me/522282728556">WhatsApp al 228 272 8556</a>.</div>
 </div>
 <script>
 document.getElementById('ctpago').addEventListener('ctp:viaje',function(e){var v=e.detail;document.getElementById('viaje').textContent=v.evento+(v.destino?' · '+v.destino:'')});
 </script>
-<script src="/tarjeta/pago.js?v=2"></script>
+<script src="/tarjeta/pago.js?v=5"></script>
 </body></html>
