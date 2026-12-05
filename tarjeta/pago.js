@@ -6,7 +6,9 @@
    /tarjeta/ manda ahí directo, y en las presentaciones el alumno se sigue registrando aquí pero paga en Mi cuenta.
    Mientras el Apps Script no mande miCuenta, todo funciona igual que antes.
    Revisión de seguridad (dic 2026): en un viaje de Mi cuenta, buscar ya no dice si el correo está registrado. La
-   pantalla de Mi cuenta es neutra ("si ya te registraste, entra; si no, regístrate aquí") y ofrece el registro. */
+   pantalla de Mi cuenta es neutra ("si ya te registraste, entra; si no, regístrate aquí") y ofrece el registro.
+   v6 (dic 2026): en un viaje de Mi cuenta, la primera pantalla dice "Regístrate al viaje o entra a Mi cuenta" y trae
+   un botón directo a Mi cuenta; el correo de abajo sigue llevando al registro o a la pantalla neutra, igual que antes. */
 (function () {
   var API = 'https://script.google.com/macros/s/AKfycbwNDEGZo4UuFyzFZl5PrS7EoYzdoEESbuJnYsAvs63LgQ01IT8mm5WFAObxPgTyN2Pr/exec';
   var MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -47,8 +49,11 @@
   var CANDADO = '<svg width="13" height="15" viewBox="0 0 13 15" aria-hidden="true"><rect x="1" y="6.5" width="11" height="7.5" rx="1.5" fill="none" stroke="#8A93A1" stroke-width="1.4"/><path d="M3.5 6.5V4.5a3 3 0 0 1 6 0v2" fill="none" stroke="#8A93A1" stroke-width="1.4"/></svg>';
   var HTML = '' +
     '<div class="st on" data-s="correo">' +
-      '<h3>Paga con tarjeta</h3>' +
-      '<p class="bs">Escribe tu correo. Si ya te registraste, te mostramos lo que te falta; si no, te registras aquí mismo en un minuto. Puedes pagar el siguiente pago, una parte o todo el viaje.</p>' +
+      '<h3 data-k="ct">Paga con tarjeta</h3>' +
+      '<p class="bs" data-k="cp">Escribe tu correo. Si ya te registraste, te mostramos lo que te falta; si no, te registras aquí mismo en un minuto. Puedes pagar el siguiente pago, una parte o todo el viaje.</p>' +
+      // Viajes de Mi cuenta (v6): botón directo para quien ya se registró; el correo de abajo sigue siendo para registrarse.
+      '<a class="btn" data-mcdirecto href="https://collegetraveler.com/mi-cuenta/" style="display:none;margin-top:0">Entrar a Mi cuenta</a>' +
+      '<p class="msi" data-mcnuevo style="display:none;margin-top:20px">¿Todavía no te registras? Escribe tu correo y te registras aquí mismo en un minuto.</p>' +
       '<form data-f="correo" novalidate><label class="t">Tu correo</label>' +
       '<input class="f" name="correo" type="email" inputmode="email" autocomplete="email" placeholder="nombre@correo.com">' +
       '<button class="btn" type="submit">Continuar</button><div class="err"></div></form>' +
@@ -136,6 +141,13 @@
       if (!r.ok) return; info = r.viaje;
       // /tarjeta/ (página sola): si el viaje ya está en Mi cuenta, se va directo para allá.
       if (urlMiCuenta(info) && el.hasAttribute('data-redirigir')) { location.replace(urlMiCuenta(info)); return; }
+      // Viaje en Mi cuenta: el primer texto ya no habla de pagar aquí. El flujo del correo y la pantalla neutra no cambian.
+      if (urlMiCuenta(info)) {
+        txt('ct', 'Regístrate al viaje o entra a Mi cuenta');
+        txt('cp', 'Los pagos de este viaje, con tarjeta o por transferencia, se hacen en Mi cuenta. Si ya te registraste, entra directo con tu correo.');
+        var d = q('[data-mcdirecto]'); d.href = urlMiCuenta(info); d.style.display = 'block';
+        q('[data-mcnuevo]').style.display = 'block';
+      }
       el.dispatchEvent(new CustomEvent('ctp:viaje', { detail: info }));
       if (!info.unDia && info.tarifas && info.tarifas.length > 1) {
         q('[data-tarifa]').style.display = 'block';
