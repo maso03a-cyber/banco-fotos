@@ -37,7 +37,7 @@ h1{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:44px
 .row.h{background:var(--bg);font-size:12px;color:var(--gris2);letter-spacing:.4px;padding-top:10px;padding-bottom:10px}
 .nm{font-weight:700;font-size:15.5px}.sb{font-size:13px;color:var(--gris)}.mob{display:none}
 .est{display:inline-block;font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:14px}
-.est.Liquidado{color:var(--verde);background:#E8F5EF}.est.Al{color:var(--azul);background:#E6F6FD}.est.Atrasado{color:var(--rojo);background:#FCEDE6}
+.est.Liquidado{color:var(--verde);background:#E8F5EF}.est.Al{color:var(--azul);background:#E6F6FD}.est.Atrasado{color:var(--rojo);background:#FCEDE6}.est.Cortesia{color:var(--verde);background:#E8F5EF}
 .pg{font-size:14px}.pg .bar{margin-top:6px;height:5px}
 .docs{font-size:13.5px}.docs .ok{color:var(--verde);font-weight:700}.docs .no{color:var(--ambar)}
 .wa{font-size:13px;text-decoration:none;border:1px solid var(--linea);border-radius:16px;padding:6px 11px;white-space:nowrap;color:var(--ink2)}
@@ -113,11 +113,11 @@ function pintar(d){
     var hh='<div class="row h"><div>Alumno</div><div class="hb">Habitación</div><div>Pago</div><div>Documentos</div><div></div></div>';
     if(!rows.length)hh+='<div class="vacio">'+(d.alumnos.length?'Nadie en este filtro.':'Todavía no hay alumnos registrados.')+'</div>';
     rows.forEach(function(a){
-      var p=a.total?Math.min(100,Math.round(a.pagado/a.total*100)):0,cls=a.estado==='Al corriente'?'Al':a.estado;
+      var p=a.total?Math.min(100,Math.round(a.pagado/a.total*100)):0,cls=a.estado==='Al corriente'?'Al':a.estado==='Cortesía'?'Cortesia':a.estado;
       var tel=String(a.tel||'').replace(/\D/g,'');if(tel.length===10)tel='52'+tel;
       hh+='<div class="row"><div><div class="nm">'+e(a.nombre)+'</div><div class="sb mob">'+e(a.habitacion==='Cuadruple'?'Cuádruple':a.habitacion)+'</div></div>'+
         '<div class="hb sb">'+e(a.habitacion==='Cuadruple'?'Cuádruple':a.habitacion)+'</div>'+
-        '<div class="pg"><span class="est '+cls+'">'+e(a.estado)+'</span> '+$(a.pagado)+' de '+$(a.total)+(a.atraso?' · <span style="color:#C2410C">debe '+$(a.atraso)+'</span>':'')+'<div class="bar"><i style="width:'+p+'%;background:'+(a.estado==='Atrasado'?'#C2410C':'#009DE0')+'"></i></div></div>'+
+        '<div class="pg"><span class="est '+cls+'">'+e(a.estado)+'</span> '+(a.estado==='Cortesía'?'Sin pagos':$(a.pagado)+' de '+$(a.total))+(a.atraso?' · <span style="color:#C2410C">debe '+$(a.atraso)+'</span>':'')+'<div class="bar"><i style="width:'+p+'%;background:'+(a.estado==='Atrasado'?'#C2410C':'#009DE0')+'"></i></div></div>'+
         '<div class="docs">'+(a.docs.length?'<span class="no">Falta: '+e(a.docs.join(', '))+'</span>':'<span class="ok">Completos</span>')+'</div>'+
         '<div>'+(tel.length>=12?'<a class="wa" href="https://wa.me/'+tel+'" target="_blank" rel="noopener">WhatsApp</a>':'')+'</div></div>';
     });
